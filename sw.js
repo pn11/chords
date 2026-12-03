@@ -11,6 +11,7 @@ const SHELL_FILES = [
   'assets/parser.js',
   'assets/chords.js',
   'assets/tab.js',
+  'assets/editor.js',
   'assets/style.css',
   'assets/icon.svg',
   'assets/icon-192.png',

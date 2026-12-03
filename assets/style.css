@@ -24,6 +24,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -312,3 +313,63 @@ dialog h2 { margin: 0; text-align: center; font-size: 28px; }
   .toolbar button { min-width: 36px; padding: 0 4px; }
   .toolbar .value { min-width: 2em; }
 }
+
+/* 曲一覧の「新しい曲」 */
+.new-song {
+  display: block;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--bar-line);
+  border-radius: 10px;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* エディタ */
+.ed-text {
+  display: block;
+  width: 100%;
+  min-height: 11em;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 16px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono", monospace;
+  resize: vertical;
+}
+.ed-pad {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 8px -16px 0;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.ed-row { display: flex; gap: 5px; margin-bottom: 5px; }
+.ed-key { flex: 1 1 0; min-width: 0; padding: 0 2px; font-weight: 700; font-size: 17px; }
+.ed-root { background: var(--accent-soft); border-color: var(--accent); }
+.ed-op { font-size: 14px; font-weight: 600; }
+.ed-out { margin-top: 12px; }
+.ed-out > button { width: 100%; font-weight: 600; }
+.ed-file { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; font-size: 14px; color: var(--muted); }
+.ed-file input {
+  flex: 1;
+  min-width: 0;
+  font: 16px ui-monospace, monospace;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.ed-buttons { display: flex; gap: 8px; margin-top: 8px; }
+.ed-buttons button { flex: 1; }
+.ed-help, .ed-info, .ed-status { font-size: 13px; color: var(--muted); margin: 6px 0; }
+.ed-status:empty { display: none; }
+.ed-link { min-height: 0; min-width: 0; padding: 2px 6px; font-size: 13px; }
+.ed-preview-title { font-size: 14px; color: var(--muted); margin: 24px 0 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.ed-warn { color: var(--accent); font-size: 14px; }

@@ -1,6 +1,7 @@
 import { parseSong, isChord, chordsInSong, transposeChord, transposeKey, keyUsesFlats } from './parser.js';
 import { loadChordDb, findShapes, diagramSvg, fretsLabel, chordId } from './chords.js';
 import { tabSvg } from './tab.js';
+import { showEditor } from './editor.js';
 
 const SONG_CACHE = 'songs';
 const REPO_URL = 'https://github.com/pn11/chords';
@@ -72,6 +73,7 @@ async function showList() {
   const query = sessionStorage.getItem('query') ?? '';
   main.innerHTML = `
     <input class="search" type="search" placeholder="曲名・アーティスト・キーで検索" value="${esc(query)}" aria-label="検索">
+    <a class="new-song" href="edit">＋ 新しい曲を書く</a>
     <ul class="song-list"></ul>
     ${sourceLink(REPO_URL, 'ソースコード（GitHub）')}`;
   const input = main.querySelector('.search');
@@ -122,7 +124,7 @@ async function showSong(id) {
     return;
   }
   const song = parseSong(text);
-  current = { file, song, transpose: store.get(`transpose:${file}`, 0) };
+  current = { file, song, transpose: store.get(`transpose:${file}`, 0), rerender: renderSong };
   document.title = `${song.title || id} - Chords`;
   $('#page-title').textContent = song.title || id;
   window.scrollTo(0, 0);
@@ -170,8 +172,26 @@ function renderSong() {
         .join('')}</div>`
     : '';
 
+  const sections = renderSections(song, name);
+
+  main.innerHTML = `
+    ${meta ? `<div class="song-meta">${meta}</div>` : ''}
+    ${strip ? `<div class="chord-strip">${strip}</div>` : ''}
+    ${knownList}
+    ${sections}
+    <p class="source-link"><a href="edit/${encodeURIComponent(songId(current.file))}">この曲をエディタで編集</a></p>
+    ${sourceLink(`${REPO_URL}/blob/main/${current.file.split('/').map(encodeURIComponent).join('/')}`, 'この曲のファイル（GitHub）')}`;
+
+  fitBeats();
+  const value = $('#tr-value');
+  value.textContent = `${transpose > 0 ? '+' : ''}${transpose}`;
+  value.classList.toggle('changed', transpose !== 0);
+}
+
+/** セクション（小節グリッド・メモ・タブ譜）の HTML。曲の表示とエディタのプレビューで使う */
+function renderSections(song, name) {
   const ctx = { prev: null }; // % の小節のために、直前の小節を覚えておく
-  const sections = song.sections
+  return song.sections
     .map((section) => {
       const rows = section.items.filter((i) => i.type === 'row');
       const cols = Math.min(maxCols(), Math.max(1, ...rows.map((r) => r.bars.length)));
@@ -188,18 +208,6 @@ function renderSong() {
       return `<section class="section">${section.name ? `<h2>${esc(section.name)}</h2>` : ''}${body}</section>`;
     })
     .join('');
-
-  main.innerHTML = `
-    ${meta ? `<div class="song-meta">${meta}</div>` : ''}
-    ${strip ? `<div class="chord-strip">${strip}</div>` : ''}
-    ${knownList}
-    ${sections}
-    ${sourceLink(`${REPO_URL}/blob/main/${current.file.split('/').map(encodeURIComponent).join('/')}`, 'この曲のファイル（GitHub）')}`;
-
-  fitBeats();
-  const value = $('#tr-value');
-  value.textContent = `${transpose > 0 ? '+' : ''}${transpose}`;
-  value.classList.toggle('changed', transpose !== 0);
 }
 
 // 1小節に複数コードがあって入りきらないときは、その小節だけ文字を小さくする。
@@ -227,7 +235,7 @@ window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     if (!current) return;
-    if (maxCols() !== lastMaxCols) renderSong();
+    if (maxCols() !== lastMaxCols) current.rerender();
     else fitBeats();
     lastMaxCols = maxCols();
   }, 150);
@@ -301,7 +309,7 @@ $('#dlg-known').addEventListener('click', () => {
   const shown = chordNamer()(dlgChord);
   setKnown(shown, !isKnown(shown));
   renderDialog();
-  renderSong();
+  current.rerender();
 });
 
 function renderDialog() {
@@ -334,7 +342,7 @@ main.addEventListener('click', (e) => {
   const mark = e.target.closest('[data-known]');
   if (mark) {
     setKnown(chordNamer()(mark.dataset.known), true);
-    renderSong();
+    current.rerender();
     return;
   }
   const el = e.target.closest('[data-chord]');
@@ -474,6 +482,36 @@ $('#toolbar').addEventListener('click', (e) => {
   }
 });
 
+// ---------- エディタ ----------
+
+async function showEditorPage(id) {
+  stopScroll();
+  setChrome({ title: id ? '編集' : '新しい曲', back: true, toolbar: false });
+  let text = null;
+  if (id) {
+    try {
+      const res = await fetch(`songs/${id}.md`, { cache: 'no-cache' });
+      if (res.ok) text = await res.text();
+    } catch {
+      /* オフラインなら下書きか空から */
+    }
+  }
+  await chordDbReady;
+  showEditor({
+    main,
+    id,
+    text,
+    repoUrl: REPO_URL,
+    store,
+    render(song, refresh) {
+      // プレビューのコードもタップで押さえ方を出せるようにする
+      current = { file: null, song, transpose: 0, rerender: refresh };
+      const html = renderSections(song, (c) => c);
+      return { html, after: fitBeats };
+    },
+  });
+}
+
 // ---------- ルーティング ----------
 
 function setChrome({ title, back, toolbar }) {
@@ -495,8 +533,11 @@ function route() {
   if (old) history.replaceState(null, '', `${basePath}song/${old[1]}`);
   else if (location.hash === '#/') history.replaceState(null, '', basePath);
 
-  const m = location.pathname.slice(basePath.length).match(/^song\/([^/]+)$/);
+  const rest = location.pathname.slice(basePath.length);
+  const m = rest.match(/^song\/([^/]+)$/);
+  const ed = rest.match(/^edit(?:\/([^/]+))?$/);
   if (m) showSong(decodeURIComponent(m[1]));
+  else if (ed) showEditorPage(ed[1] ? decodeURIComponent(ed[1]) : null);
   else showList();
 }
 
