@@ -8,7 +8,7 @@ const NATURAL_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const FLAT_MAJOR_KEYS = new Set([5, 10, 3, 8, 1]);
 
 const CHORD_RE = /^([A-G])([#b♯♭]?)((?:6\/9|[^/])*)(?:\/([A-G])([#b♯♭]?))?$/;
-const META_KEY_RE = /(?:^|\s)([A-Za-z_぀-ヿ一-鿿][\w\-぀-ヿ一-鿿]*)\s*:\s*/g;
+const META_KEY_RE = /(?:^|\s)([A-Za-z_぀-ヿ一-鿿][\w\-぀-ヿ一-鿿]*)\s*:/g;
 const DEF_RE = /^(\S+)\s*=\s*([0-9xX][0-9xX\s]*)$/;
 const REPEAT_RE = /\|\s*[xX×](\d+)\s*$/;
 // タブ譜の行（"e|---0---|", "E |-3-" など）
@@ -131,7 +131,8 @@ function parseMeta(line) {
   matches.forEach((m, i) => {
     const start = m.index + m[0].length;
     const end = i + 1 < matches.length ? matches[i + 1].index : line.length;
-    meta[m[1].toLowerCase()] = line.slice(start, end).trim();
+    const value = line.slice(start, end).trim();
+    if (value) meta[m[1].toLowerCase()] = value; // 空欄（"key:" だけ）は書いていないのと同じ
   });
   return meta;
 }
@@ -151,6 +152,12 @@ export function parseChord(name) {
     bass: m[4] ? pc(m[4], m[5]) : null,
     flat: m[2] === 'b' || m[5] === 'b',
   };
+}
+
+/** "(D/F#)" のように括弧で囲んだコード（省略してもよいコード）は中身を返す */
+export function unwrapOptional(token) {
+  const m = token.match(/^\((.+)\)$/);
+  return m ? m[1] : token;
 }
 
 export function isChord(token) {
@@ -200,7 +207,10 @@ export function chordsInSong(song) {
     for (const item of section.items) {
       if (item.type !== 'row') continue;
       for (const bar of item.bars) {
-        for (const ch of bar.chords ?? []) if (isChord(ch)) seen.add(ch);
+        for (const ch of bar.chords ?? []) {
+          const c = unwrapOptional(ch);
+          if (isChord(c)) seen.add(c);
+        }
       }
     }
   }

@@ -223,6 +223,7 @@ button.beat {
   min-height: 0;
   min-width: 0;
 }
+.beat.optional { color: var(--muted); }
 button.beat:active { background: var(--accent-soft); }
 .beat.text { color: var(--muted); font-weight: 400; }
 .repeat {

@@ -1,4 +1,4 @@
-import { parseSong, isChord, chordsInSong, transposeChord, transposeKey, keyUsesFlats } from './parser.js';
+import { parseSong, isChord, unwrapOptional, chordsInSong, transposeChord, transposeKey, keyUsesFlats } from './parser.js';
 import { loadChordDb, findShapes, diagramSvg, fretsLabel, chordId } from './chords.js';
 import { tabSvg } from './tab.js';
 import { showEditor } from './editor.js';
@@ -248,11 +248,12 @@ function renderRow(row, cols, repeatCol, name, ctx) {
     ctx.prev = bar.chords;
     const beats = bar.chords.length
       ? bar.chords
-          .map((c) =>
-            isChord(c)
-              ? `<button class="beat" data-chord="${esc(c)}">${esc(name(c))}</button>`
-              : `<div class="beat text">${esc(c)}</div>`,
-          )
+          .map((c) => {
+            const inner = unwrapOptional(c); // (D/F#) は括弧付きのまま表示する
+            if (!isChord(inner)) return `<div class="beat text">${esc(c)}</div>`;
+            const shown = inner === c ? name(c) : `(${name(inner)})`;
+            return `<button class="beat${inner === c ? '' : ' optional'}" data-chord="${esc(inner)}">${esc(shown)}</button>`;
+          })
           .join('')
       : '<div class="beat"></div>';
     return `<div class="bar">${beats}</div>`;

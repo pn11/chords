@@ -121,3 +121,9 @@ E|-0-----|
   // コード進行の行やメタ情報はタブ譜にならない
   assert.equal(parseSong('key: E\n| E | A |').sections[0].items[0].type, 'row');
 });
+
+test('空欄のメタ情報と括弧付きのコード', () => {
+  const song = parseSong('artist:\nkey:   capo: 0\n## A\n| G (D/F#) Em |');
+  assert.deepEqual(song.meta, { capo: '0' });
+  assert.deepEqual(chordsInSong(song), ['G', 'D/F#', 'Em']);
+});

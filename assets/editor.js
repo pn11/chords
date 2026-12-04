@@ -72,7 +72,7 @@ export function showEditor({ main, id, text, repoUrl, store, render }) {
     for (const s of song.sections) {
       for (const item of s.items) {
         for (const bar of item.bars ?? []) {
-          for (const c of bar.chords ?? []) if (!parseChord(c) && !/^(N\.?C\.?|-|\/|\.)$/i.test(c)) unknown.add(c);
+          for (const c of bar.chords ?? []) if (!parseChord(c.replace(/^\((.+)\)$/, '$1')) && !/^(N\.?C\.?|-|\/|\.)$/i.test(c)) unknown.add(c);
         }
       }
     }
