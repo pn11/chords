@@ -350,6 +350,8 @@ dialog h2 { margin: 0; text-align: center; font-size: 28px; }
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
+.ed-sections { display: flex; gap: 5px; overflow-x: auto; margin-bottom: 6px; padding-bottom: 2px; }
+.ed-sec { flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--accent); }
 .ed-row { display: flex; gap: 5px; margin-bottom: 5px; }
 .ed-key { flex: 1 1 0; min-width: 0; padding: 0 2px; font-weight: 700; font-size: 17px; }
 .ed-root { background: var(--accent-soft); border-color: var(--accent); }

@@ -14,8 +14,11 @@ const KEYS = [
   [['C', 'root'], ['D', 'root'], ['E', 'root'], ['F', 'root'], ['G', 'root'], ['A', 'root'], ['B', 'root']],
   [['#', 'mod'], ['b', 'mod'], ['m', 'mod'], ['7', 'mod'], ['M7', 'mod'], ['sus4', 'mod'], ['/', 'mod']],
   [['m7', 'mod'], ['add9', 'mod'], ['dim', 'mod'], ['aug', 'mod'], ['6', 'mod'], ['9', 'mod'], ['%', 'op']],
-  [['|', 'op', '区切り'], ['newline', 'op', '改行'], ['x2', 'op'], ['section', 'op', '見出し'], ['note', 'op', 'メモ'], ['back', 'op', '⌫']],
+  [['|', 'op', '区切り'], ['newline', 'op', '改行'], ['x2', 'op'], ['section', 'op', '他の見出し'], ['note', 'op', 'メモ'], ['back', 'op', '⌫']],
 ];
+
+// よく使うセクション名。押すとその見出しと次の小節の行が入る
+const SECTIONS = ['Intro', 'Verse', 'Prechorus', 'Chorus', 'Bridge', 'Interlude', 'Solo', 'Riff', 'Outro', 'Ending'];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -29,6 +32,7 @@ export function showEditor({ main, id, text, repoUrl, store, render }) {
       ${draft !== null && text !== null && draft !== text ? '<p class="ed-info">下書きを開いています。<button type="button" class="ed-link" data-act="revert">GitHub の内容に戻す</button></p>' : ''}
       <textarea class="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="none" aria-label="曲ファイル">${esc(initial)}</textarea>
       <div class="ed-pad" role="group" aria-label="コード入力">
+        <div class="ed-sections">${SECTIONS.map((name) => `<button type="button" class="ed-sec" data-key="${name}" data-type="sec">${name}</button>`).join('')}</div>
         ${KEYS.map((row) => `<div class="ed-row">${row.map(([k, type, label]) => `<button type="button" class="ed-key ed-${type}" data-key="${esc(k)}" data-type="${type}">${esc(label ?? k)}</button>`).join('')}</div>`).join('')}
         <div class="ed-row">
           <button type="button" class="ed-key ed-op" data-act="keyboard" aria-pressed="false">⌨ 文字入力</button>
@@ -117,6 +121,17 @@ export function showEditor({ main, id, text, repoUrl, store, render }) {
       insert(close + '\n| ');
     } else if (key === 'x2') {
       insert(/\s$/.test(prev) ? 'x2' : ' x2');
+    } else if (type === 'sec') {
+      // 書きかけの小節の行を閉じ、空行をあけて見出しを入れ、次の小節の行を始める
+      const line = prev.slice(prev.lastIndexOf('\n') + 1);
+      const trimmed = line.trim();
+      const close = trimmed.startsWith('|') && trimmed !== '|' && !/(\||[xX×]\d+)\s*$/.test(line) ? ' |' : '';
+      // 中身のない "| " だけの行は見出しに置き換える
+      if (trimmed === '|') ta.selectionStart = ta.selectionStart - line.length;
+      const head = before().replace(/\s*$/, '');
+      const gap = head ? '\n\n' : '';
+      ta.selectionStart = head.length;
+      insert(close + gap + `## ${key}\n| `);
     } else if (key === 'section') {
       insert('\n\n## ');
       keyboard(true); // セクション名は文字で入力する
