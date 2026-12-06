@@ -191,11 +191,12 @@ function renderSong() {
 /** セクション（小節グリッド・メモ・タブ譜）の HTML。曲の表示とエディタのプレビューで使う */
 function renderSections(song, name) {
   const ctx = { prev: null }; // % の小節のために、直前の小節を覚えておく
+  // 小節の幅を曲全体でそろえるため、列の数と繰り返しの列は曲全体で決める
+  const rows = song.sections.flatMap((s) => s.items.filter((i) => i.type === 'row'));
+  const cols = Math.min(maxCols(), Math.max(1, ...rows.map((r) => r.bars.length)));
+  const repeatCol = rows.some((r) => r.repeat > 1);
   return song.sections
     .map((section) => {
-      const rows = section.items.filter((i) => i.type === 'row');
-      const cols = Math.min(maxCols(), Math.max(1, ...rows.map((r) => r.bars.length)));
-      const repeatCol = rows.some((r) => r.repeat > 1);
       const body = section.items
         .map((item) =>
           item.type === 'note'
