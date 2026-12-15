@@ -211,19 +211,28 @@ function renderSections(song, name) {
     .join('');
 }
 
-// 1小節に複数コードがあって入りきらないときは、その小節だけ文字を小さくする。
-// それでも入らなければ折り返す。
+// コードが小節に入りきらないときは、その小節だけ文字を小さくする（「…」で切らない）。
+// 複数のコードがあってそれでも入らなければ折り返す。
 function fitBeats() {
   for (const bar of main.querySelectorAll('.bar')) {
     const beats = [...bar.querySelectorAll('.beat')];
-    if (beats.length < 2) continue;
-    bar.classList.remove('loose');
+    if (!beats.length) continue;
+    bar.classList.remove('loose', 'wrap');
     bar.style.removeProperty('--fit');
-    const overflowing = () => beats.some((b) => b.scrollWidth > b.clientWidth);
-    for (let scale = 0.9; overflowing() && scale >= 0.65; scale -= 0.1) {
+    const overflowing = () => bar.scrollWidth > bar.clientWidth + 1 || beats.some((b) => b.scrollWidth > b.clientWidth);
+    // 1つだけのコードは折り返せないので、もっと小さくしてでも全部見せる
+    const min = beats.length > 1 ? 0.65 : 0.4;
+    for (let scale = 0.9; overflowing() && scale >= min - 0.001; scale -= 0.05) {
       bar.style.setProperty('--fit', scale.toFixed(2));
     }
-    if (overflowing()) bar.classList.add('loose');
+    if (overflowing() && beats.length > 1) {
+      // 複数のコードは、元の大きさに戻して折り返す（入りきるまで小さくする）
+      bar.classList.add('loose');
+      bar.style.removeProperty('--fit');
+      for (let scale = 0.9; overflowing() && scale >= 0.4; scale -= 0.05) bar.style.setProperty('--fit', scale.toFixed(2));
+    }
+    // それでも入らない長いコード名（"F#m7b5/E" など）は途中で折り返す
+    if (overflowing()) bar.classList.add('wrap');
   }
 }
 

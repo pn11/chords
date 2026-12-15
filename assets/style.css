@@ -213,6 +213,7 @@ main {
   text-overflow: ellipsis;
 }
 .beat + .beat { border-left: 1px dashed var(--line); padding-left: 6px; }
+.bar.wrap .beat { white-space: normal; overflow-wrap: anywhere; overflow: visible; line-height: 1.1; }
 .bar.loose { flex-wrap: wrap; align-content: center; padding: 4px 0; }
 .bar.loose .beat { flex: 1 0 auto; overflow: visible; padding: 0 4px 0 6px; border-left: none; }
 button.beat {
