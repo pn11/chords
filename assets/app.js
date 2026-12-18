@@ -219,21 +219,41 @@ function fitBeats() {
     if (!beats.length) continue;
     bar.classList.remove('loose', 'wrap');
     bar.style.removeProperty('--fit');
-    const overflowing = () => bar.scrollWidth > bar.clientWidth + 1 || beats.some((b) => b.scrollWidth > b.clientWidth);
+    const overflowing = () => beatsOverflow(bar, beats);
     // 1つだけのコードは折り返せないので、もっと小さくしてでも全部見せる
     const min = beats.length > 1 ? 0.65 : 0.4;
-    for (let scale = 0.9; overflowing() && scale >= min - 0.001; scale -= 0.05) {
-      bar.style.setProperty('--fit', scale.toFixed(2));
-    }
+    shrink(bar, overflowing, 0.9, min);
     if (overflowing() && beats.length > 1) {
       // 複数のコードは、元の大きさに戻して折り返す（入りきるまで小さくする）
       bar.classList.add('loose');
       bar.style.removeProperty('--fit');
-      for (let scale = 0.9; overflowing() && scale >= 0.4; scale -= 0.05) bar.style.setProperty('--fit', scale.toFixed(2));
+      shrink(bar, overflowing, 0.9, 0.4);
     }
-    // それでも入らない長いコード名（"F#m7b5/E" など）は途中で折り返す
-    if (overflowing()) bar.classList.add('wrap');
+    // それでも入らない長いコード名（"F#m7b5/E" など）は途中で折り返し、さらに小さくする
+    if (overflowing()) {
+      bar.classList.add('wrap');
+      shrink(bar, overflowing, Math.min(0.9, parseFloat(bar.style.getPropertyValue('--fit')) || 1), 0.25);
+    }
   }
+}
+
+function shrink(bar, overflowing, from, min) {
+  for (let scale = from; overflowing() && scale >= min - 0.001; scale -= 0.05) bar.style.setProperty('--fit', scale.toFixed(2));
+}
+
+// 文字が小節（拍）の中に収まっているか。scrollWidth は Safari のボタンだと当てにならないので、
+// コード名の <span> の実際の大きさを拍・小節の枠と比べる
+function beatsOverflow(bar, beats) {
+  const box = bar.getBoundingClientRect();
+  return beats.some((beat) => {
+    const text = beat.firstElementChild;
+    if (!text) return false;
+    const st = getComputedStyle(beat);
+    const r = beat.getBoundingClientRect();
+    const left = r.left + parseFloat(st.paddingLeft);
+    const right = Math.min(r.right - parseFloat(st.paddingRight), box.right - 1.5);
+    return [...text.getClientRects()].some((t) => t.left < left - 0.5 || t.right > right - 0.5 || t.bottom > box.bottom - 1 || t.top < box.top + 1);
+  });
 }
 
 // 1行に並べる小節数の上限。長い行は折り返す（スマホでは4小節）
@@ -260,9 +280,9 @@ function renderRow(row, cols, repeatCol, name, ctx) {
       ? bar.chords
           .map((c) => {
             const inner = unwrapOptional(c); // (D/F#) は括弧付きのまま表示する
-            if (!isChord(inner)) return `<div class="beat text">${esc(c)}</div>`;
+            if (!isChord(inner)) return `<div class="beat text"><span>${esc(c)}</span></div>`;
             const shown = inner === c ? name(c) : `(${name(inner)})`;
-            return `<button class="beat${inner === c ? '' : ' optional'}" data-chord="${esc(inner)}">${esc(shown)}</button>`;
+            return `<button class="beat${inner === c ? '' : ' optional'}" data-chord="${esc(inner)}"><span>${esc(shown)}</span></button>`;
           })
           .join('')
       : '<div class="beat"></div>';
