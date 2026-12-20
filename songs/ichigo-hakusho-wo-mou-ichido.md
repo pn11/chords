@@ -12,4 +12,4 @@ key:   capo: 2
 | Dm7|G7|C|Am|Dm7|G7|C|E7
 
 ## Chorus
-| Am|Em|F Em Am
+| Am|Em|F|E7sus4 E7|Am|Em|F Em|Am| 
