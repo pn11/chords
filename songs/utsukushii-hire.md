@@ -3,10 +3,8 @@ artist:
 key:   capo: 1
 
 ## Intro
-|F | C | G | Am |
-| F | C | E | Am |
-| F | C | G | Am |
-| F | E7 | Am | G | 
+| F C | G Am | F C | E Am |
+| F C | G Am | F E7 | Am G |
 
 ## Verse
 
